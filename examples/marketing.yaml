@@ -1,0 +1,61 @@
+workflow:
+  name: marketing_analysis
+  schedule: "0 2 * * *"  # Daily at 2 AM
+  parameters:
+    user_prompt: "Analyze last week's campaign performance and provide actionable insights"
+    supabase:
+      url: ${SUPABASE_URL}
+      key: ${SUPABASE_KEY}
+    openai:
+      api_key: ${OPENAI_API_KEY}
+      model: gpt-4
+    performance_thresholds:
+      ctr: 0.02
+      conversion_rate: 0.02
+      cpa: 50.0
+
+tasks:
+  - type: FetchSupabaseEmbeddings
+    params:
+      source: campaign_data
+      table: embeddings
+      top_k: 100
+      filter:
+        data_type: campaign_performance
+        date_range: last_week
+
+  - type: AIQueryTask
+    params:
+      model: gpt-4
+      prompt: "{{ user_prompt }}"
+      max_tokens: 1500
+      temperature: 0.3
+      system_prompt: "You are a marketing analytics expert. Provide clear, actionable insights based on the data provided."
+
+  - type: EvaluatePerformance
+    params:
+      metrics:
+        - ctr
+        - conversion_rate
+        - cpa
+        - roi
+      thresholds:
+        ctr: 0.02
+        conversion_rate: 0.02
+        cpa: 50.0
+        roi: 2.0
+
+  - type: MarketingAnalysisTask
+    params:
+      analysis_types:
+        - campaign_performance
+        - customer_insights
+        - roi_analysis
+      output_format: json
+      include_visualizations: true
+
+output:
+  format: json
+  destination: results/marketing_analysis.json
+  include_metadata: true
+  send_notifications: true 

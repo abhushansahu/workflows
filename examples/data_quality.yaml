@@ -1,0 +1,64 @@
+workflow:
+  name: data_quality_check
+  schedule: "0 6 * * *"  # Daily at 6 AM
+  parameters:
+    data_sources:
+      - customer_data
+      - campaign_data
+      - sales_data
+    quality_thresholds:
+      completeness: 0.95
+      accuracy: 0.90
+      consistency: 0.85
+      timeliness: 0.98
+
+tasks:
+  - type: FetchSupabaseEmbeddings
+    params:
+      source: customer_data
+      table: embeddings
+      top_k: 1000
+      filter:
+        data_type: customer_profile
+        date_range: last_24_hours
+
+  - type: DataQualityTask
+    params:
+      quality_metrics:
+        - completeness
+        - accuracy
+        - consistency
+        - timeliness
+      thresholds:
+        completeness: 0.95
+        accuracy: 0.90
+        consistency: 0.85
+        timeliness: 0.98
+
+  - type: AIQueryTask
+    params:
+      model: gpt-4
+      prompt: "Analyze the data quality results and provide recommendations for improving data quality. Focus on the most critical issues first."
+      max_tokens: 1000
+      temperature: 0.2
+      system_prompt: "You are a data quality expert. Provide practical recommendations for improving data quality based on the analysis results."
+
+  - type: EvaluatePerformance
+    params:
+      metrics:
+        - completeness_score
+        - accuracy_score
+        - consistency_score
+        - timeliness_score
+      thresholds:
+        completeness_score: 0.95
+        accuracy_score: 0.90
+        consistency_score: 0.85
+        timeliness_score: 0.98
+
+output:
+  format: json
+  destination: results/data_quality_report.json
+  include_metadata: true
+  send_alerts: true
+  alert_threshold: 0.90 
